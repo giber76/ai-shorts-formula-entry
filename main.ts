@@ -6,7 +6,7 @@
 // caption system, second-by-second retention beats applied to the example
 // Short "I Let My AI Farm a Testnet While I Slept", and the tool chain with
 // exact settings. No network, no secrets, no input files.
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 
 const FORMULA =
   "HOOK 0-2s: alarm 06:00, balance up; VO 'My AI farmed all night—then broke.' " +
@@ -22,4 +22,23 @@ if (FORMULA.length < 1 || FORMULA.length > 280) {
 
 mkdirSync("/output", { recursive: true });
 writeFileSync("/output/entry.txt", FORMULA, "utf8");
-console.log(`wrote /output/entry.txt (${FORMULA.length} chars, ${Buffer.byteLength(FORMULA, "utf8")} bytes)`);
+
+// Validate the written output by reading it back: it must decode as valid
+// UTF-8, be 1-280 characters, and not be whitespace-only. Fail loudly so a
+// bad write never passes silently.
+const written = readFileSync("/output/entry.txt", "utf8");
+const charCount = [...written].length;
+if (written !== FORMULA) {
+  console.error("error: /output/entry.txt does not match the formula");
+  process.exit(1);
+}
+if (charCount < 1 || charCount > 280) {
+  console.error(`error: entry is ${charCount} chars, must be 1-280`);
+  process.exit(1);
+}
+if (written.trim().length === 0) {
+  console.error("error: entry is blank or whitespace-only");
+  process.exit(1);
+}
+console.log(`wrote /output/entry.txt (${charCount} chars, ${Buffer.byteLength(written, "utf8")} bytes)`);
+console.log(`validated /output/entry.txt: valid UTF-8, ${charCount} chars, non-blank`);
